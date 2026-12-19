@@ -1,0 +1,25 @@
+@'
+node_modules/
+**/node_modules/
+
+.env
+.env.*
+!.env.example
+
+dist/
+build/
+*.log
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+uploads/*
+!uploads/.gitkeep
+'@ | Set-Content .gitignore
