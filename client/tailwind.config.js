@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
@@ -21,8 +22,10 @@ export default {
           600: "#d97706",
         },
         dark: {
+          700: "#334155",
           800: "#1e293b",
           900: "#0f172a",
+          950: "#020617",
         },
       },
       fontFamily: {
@@ -31,13 +34,16 @@ export default {
       boxShadow: {
         card: "0 4px 20px -2px rgba(0, 0, 0, 0.08)",
         glow: "0 0 25px rgba(99, 102, 241, 0.35)",
+        "glow-dark": "0 0 25px rgba(99, 102, 241, 0.5)",
       },
       animation: {
         "fade-in": "fadeIn 0.5s ease-in-out",
         "slide-up": "slideUp 0.5s ease-out",
         "slide-in-right": "slideInRight 0.4s ease-out",
-        "float": "float 3s ease-in-out infinite",
+        "slide-in-left": "slideInLeft 0.4s ease-out",
+        float: "float 3s ease-in-out infinite",
         "pulse-slow": "pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+        shimmer: "shimmer 2s linear infinite",
       },
       keyframes: {
         fadeIn: {
@@ -52,9 +58,17 @@ export default {
           "0%": { opacity: "0", transform: "translateX(-20px)" },
           "100%": { opacity: "1", transform: "translateX(0)" },
         },
+        slideInLeft: {
+          "0%": { opacity: "0", transform: "translateX(20px)" },
+          "100%": { opacity: "1", transform: "translateX(0)" },
+        },
         float: {
           "0%, 100%": { transform: "translateY(0px)" },
           "50%": { transform: "translateY(-10px)" },
+        },
+        shimmer: {
+          "0%": { backgroundPosition: "-200% 0" },
+          "100%": { backgroundPosition: "200% 0" },
         },
       },
     },
