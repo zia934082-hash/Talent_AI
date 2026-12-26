@@ -12,7 +12,6 @@ const Unauthorized = () => {
         animate={{ opacity: 1, y: 0 }}
         className="text-center max-w-md"
       >
-        {/* Logo */}
         <div className="flex items-center justify-center gap-2 mb-8">
           <Logo size="lg" />
           <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">

@@ -9,7 +9,17 @@ import {
   FiX,
   FiCornerDownLeft,
 } from "react-icons/fi";
-import { SEARCH_INDEX } from "../../data/searchData";
+import { apiRequest } from "../../utils/api";
+import { useAuth } from "../../context/AuthContext";
+
+const PAGE_INDEX = [
+  { type: "page", title: "Dashboard", subtitle: "Your overview", path: "/dashboard" },
+  { type: "page", title: "Jobs", subtitle: "Browse job postings", path: "/jobs" },
+  { type: "page", title: "Candidates", subtitle: "Find candidates", path: "/candidates" },
+  { type: "page", title: "Applications", subtitle: "Track applications", path: "/applications" },
+  { type: "page", title: "Messages", subtitle: "Your conversations", path: "/messages" },
+  { type: "page", title: "Analytics", subtitle: "Hiring insights", path: "/analytics" },
+];
 
 const typeIcons = {
   page: FiFileText,
@@ -27,19 +37,65 @@ const SearchBar = () => {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [results, setResults] = useState([]);
+  const [searchError, setSearchError] = useState("");
   const inputRef = useRef(null);
   const wrapperRef = useRef(null);
   const navigate = useNavigate();
+  const { user } = useAuth();
 
-  // ─── Filter results ───
-  const results =
-    query.trim().length === 0
-      ? []
-      : SEARCH_INDEX.filter(
+  useEffect(() => {
+    const searchTerm = query.trim();
+    if (!searchTerm) return undefined;
+
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const pageResults = PAGE_INDEX.filter(
           (item) =>
-            item.title.toLowerCase().includes(query.toLowerCase()) ||
-            item.subtitle.toLowerCase().includes(query.toLowerCase())
-        ).slice(0, 6);
+            item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            item.subtitle.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+        const requests = [
+          apiRequest(`/api/jobs?search=${encodeURIComponent(searchTerm)}`),
+        ];
+        if (user?.role === "admin" || user?.role === "recruiter") {
+          requests.push(
+            apiRequest(`/api/users?role=candidate&search=${encodeURIComponent(searchTerm)}`)
+          );
+        }
+
+        const [jobResult, candidateResult] = await Promise.all(requests);
+        if (!active) return;
+        const jobResults = jobResult.jobs.map((job) => ({
+          id: job._id,
+          type: "job",
+          title: job.title,
+          subtitle: job.company,
+          path: `/jobs/${job._id}`,
+        }));
+        const candidateResults = (candidateResult?.users || []).map((candidate) => ({
+          id: candidate._id,
+          type: "candidate",
+          title: candidate.name,
+          subtitle: candidate.title || "Candidate",
+          path: "/candidates",
+        }));
+        setResults([...pageResults, ...jobResults, ...candidateResults].slice(0, 6));
+        setSearchError("");
+      } catch (error) {
+        if (active) {
+          setResults([]);
+          setSearchError(error.message);
+        }
+      }
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query, user?.role]);
 
   // ─── ⌘K / Ctrl+K shortcut ───
   useEffect(() => {
@@ -102,6 +158,8 @@ const SearchBar = () => {
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
+            setResults([]);
+            setSearchError("");
             setIsOpen(true);
             setSelectedIndex(0);
           }}
@@ -120,6 +178,8 @@ const SearchBar = () => {
           <button
             onClick={() => {
               setQuery("");
+              setResults([]);
+              setSearchError("");
               inputRef.current?.focus();
             }}
             className="absolute right-14 top-1/2 -translate-y-1/2 p-1 rounded-md 
@@ -159,10 +219,10 @@ const SearchBar = () => {
                   <FiSearch className="text-slate-400 text-xl" />
                 </div>
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                  No results found
+                  {searchError ? "Search unavailable" : "No results found"}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Try a different keyword
+                  {searchError || "Try a different keyword"}
                 </p>
               </div>
             ) : (
@@ -179,7 +239,7 @@ const SearchBar = () => {
                     const isSelected = index === selectedIndex;
                     return (
                       <button
-                        key={`${item.type}-${item.title}`}
+                        key={`${item.type}-${item.id || item.title}`}
                         onClick={() => goTo(item)}
                         onMouseEnter={() => setSelectedIndex(index)}
                         className={`w-full flex items-center gap-3 px-4 py-3 text-left 

@@ -1,89 +1,106 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 
-// Layouts & Guards
 import DashboardLayout from "../components/layout/DashboardLayout";
 import ProtectedRoute from "./ProtectedRoute";
 
-// Auth pages
 import Login from "../pages/auth/login/Login";
 import Register from "../pages/auth/register/Register";
 import ForgotPassword from "../pages/auth/forgot-password/ForgotPassword";
 
-// Role-specific dashboard (router)
 import Dashboard from "../pages/dashboard/Dashboard";
 
-// Shared pages
 import Jobs from "../pages/jobs/Jobs";
+import AddJob from "../pages/jobs/AddJob";
+import ViewJob from "../pages/jobs/ViewJob";
+import EditJob from "../pages/jobs/EditJob";
 import Matching from "../pages/matching/Matching";
 import Messages from "../pages/messages/Messages";
-import Settings from "../pages/settings/Settings";
-import Profile from "../pages/profile/Profile";
+import Settings from "../pages/settings/SettingsTab";
+import Profile from "../pages/settings/Profile";
+import NotificationsTab from "../pages/settings/NotificationsTab";
+import SecurityTab from "../pages/settings/SecurityTab";
+import Unauthorized from "../pages/unauthorized/Unauthorized";
 
-// Recruiter pages
+import Applications from "../pages/applications/Applications";
+import Notifications from "../pages/notifications/Notifications";
+
 import Candidates from "../pages/candidates/Candidates";
+import ViewCandidate from "../pages/candidates/ViewCandidate";
 import Analytics from "../pages/analytics/Analytics";
 
-// Candidate pages
-import Applications from "../pages/applications/Applications";  // ⭐ NEW
+import Users from "../pages/users/Users";
+import ChooseUserType from "../pages/users/ChooseUserType";
+import AddUser from "../pages/users/AddUser";
+import ViewUser from "../pages/users/ViewUser";
+import EditUser from "../pages/users/EditUser";
 
-// Admin pages
-import Users from "../pages/users/Users";                       // ⭐ NEW
-import System from "../pages/system/System";                    // ⭐ NEW
+import Recruiters from "../pages/recruiters/Recruiters";
+import AddRecruiter from "../pages/recruiters/AddRecruiter";
+import ViewRecruiter from "../pages/recruiters/ViewRecruiter";
+import EditRecruiter from "../pages/recruiters/EditRecruiter";
 
-// Error
-import Unauthorized from "../pages/unauthorized/Unauthorized";
+import System from "../pages/system/System";
 
 import { ROLES } from "../utils/roleConfig";
 
 const AppRoutes = () => {
   return (
     <Routes>
-      {/* ═══════════════ PUBLIC (AUTH) ROUTES ═══════════════ */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
 
-      {/* ═══════════════ PROTECTED APP ROUTES ═══════════════ */}
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
-          {/* ─── Shared by all roles ─── */}
           <Route path="/dashboard" element={<Dashboard />} />
+
           <Route path="/jobs" element={<Jobs />} />
+          <Route path="/jobs/:id" element={<ViewJob />} />
+
           <Route path="/matching" element={<Matching />} />
           <Route path="/messages" element={<Messages />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/settings/notifications" element={<NotificationsTab />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/settings/security" element={<SecurityTab />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/unauthorized" element={<Unauthorized />} />
 
-          {/* ─── Candidate only ─── */}
-          <Route
-            element={<ProtectedRoute allowedRoles={[ROLES.CANDIDATE]} />}
-          >
+          <Route element={<ProtectedRoute allowedRoles={[ROLES.CANDIDATE]} />}>
             <Route path="/applications" element={<Applications />} />
           </Route>
 
-          {/* ─── Recruiter only ─── */}
           <Route
-            element={<ProtectedRoute allowedRoles={[ROLES.RECRUITER]} />}
+            element={
+              <ProtectedRoute
+                allowedRoles={[ROLES.RECRUITER, ROLES.ADMIN]}
+              />
+            }
           >
+            <Route path="/jobs/add" element={<AddJob />} />
+            <Route path="/jobs/:id/edit" element={<EditJob />} />
             <Route path="/candidates" element={<Candidates />} />
+            <Route path="/candidates/:id" element={<ViewCandidate />} />
             <Route path="/analytics" element={<Analytics />} />
           </Route>
 
-          {/* ─── Admin only ─── */}
-          <Route
-            element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]} />}
-          >
+          <Route element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]} />}>
             <Route path="/users" element={<Users />} />
-            <Route path="/candidates" element={<Candidates />} />
-            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/users/choose-type" element={<ChooseUserType />} />
+            <Route path="/users/add" element={<AddUser />} />
+            <Route path="/users/:id" element={<ViewUser />} />
+            <Route path="/users/:id/edit" element={<EditUser />} />
+
+            <Route path="/recruiters" element={<Recruiters />} />
+            <Route path="/recruiters/add" element={<AddRecruiter />} />
+            <Route path="/recruiters/:id" element={<ViewRecruiter />} />
+            <Route path="/recruiters/:id/edit" element={<EditRecruiter />} />
+
             <Route path="/system" element={<System />} />
           </Route>
-
-          <Route path="/unauthorized" element={<Unauthorized />} />
         </Route>
       </Route>
 
-      {/* ═══════════════ FALLBACKS ═══════════════ */}
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>

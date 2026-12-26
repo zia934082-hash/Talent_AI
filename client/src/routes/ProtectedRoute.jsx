@@ -1,10 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-/**
- * 1) Blocks unauthenticated users → /login
- * 2) If `allowedRoles` is passed, blocks users whose role is not allowed → /unauthorized
- */
 const ProtectedRoute = ({ allowedRoles }) => {
   const { user, loading } = useAuth();
 

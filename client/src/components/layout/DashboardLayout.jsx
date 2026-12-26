@@ -22,7 +22,7 @@ const DashboardLayout = () => {
         <Navbar />
 
         <main className="p-6 min-h-[calc(100vh-73px)]">
-          {/* ⭐ AnimatePresence → fades out old page, fades in new one */}
+          {/*  AnimatePresence → fades out old page, fades in new one */}
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}

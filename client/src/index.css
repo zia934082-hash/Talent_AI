@@ -1,11 +1,17 @@
+/* ═══════════════════════════════════════════════════════
+   1. FONTS FIRST  ⭐ must come before @tailwind
+   ═══════════════════════════════════════════════════════ */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
+
+/* ═══════════════════════════════════════════════════════
+   2. TAILWIND DIRECTIVES
+   ═══════════════════════════════════════════════════════ */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
-
 /* ═══════════════════════════════════════════════════════
-   BASE LAYER
+   3. BASE LAYER
    ═══════════════════════════════════════════════════════ */
 @layer base {
   * {
@@ -55,7 +61,7 @@
 }
 
 /* ═══════════════════════════════════════════════════════
-   COMPONENTS LAYER
+   4. COMPONENTS LAYER
    ═══════════════════════════════════════════════════════ */
 @layer components {
   .glass-card {
@@ -119,7 +125,7 @@
 }
 
 /* ═══════════════════════════════════════════════════════
-   ACCESSIBILITY
+   5. ACCESSIBILITY
    ═══════════════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
   *,

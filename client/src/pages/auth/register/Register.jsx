@@ -14,15 +14,30 @@ import RoleSelector from "../../../components/auth/RoleSelector";
 import PasswordStrength from "../../../components/auth/PasswordStrength";
 import Button from "../../../components/common/Button";
 import useRegister from "./useRegister";
+import { ROLES } from "../../../utils/roleConfig";
 
 const Register = () => {
-  const { form, errors, serverError, loading, updateField, submit } =
-    useRegister();
+  const {
+    form,
+    errors,
+    serverError,
+    setupError,
+    registrationMessage,
+    needsInitialAdmin,
+    setupLoading,
+    loading,
+    updateField,
+    submit,
+  } = useRegister();
 
   return (
     <AuthLayout
-      title="Create your account"
-      subtitle="Join Talent_AI and let AI find your perfect match"
+      title={needsInitialAdmin ? "Create the admin account" : "Create your account"}
+      subtitle={
+        needsInitialAdmin
+          ? "Set up the first admin account for your Talent_AI platform"
+          : "Join Talent_AI and let AI find your perfect match"
+      }
     >
       <form onSubmit={submit} className="space-y-5">
         {serverError && (
@@ -36,10 +51,33 @@ const Register = () => {
           </motion.div>
         )}
 
-        <RoleSelector
-          value={form.role}
-          onChange={(role) => updateField("role", role)}
-        />
+        {setupError && (
+          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-600">
+            Unable to check account setup: {setupError}
+          </div>
+        )}
+
+        {registrationMessage && (
+          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-700">
+            {registrationMessage}
+          </div>
+        )}
+
+        {setupLoading ? (
+          <p className="text-center text-sm text-slate-500">
+            Checking account setup...
+          </p>
+        ) : !setupError ? (
+          <RoleSelector
+            value={form.role}
+            onChange={(role) => updateField("role", role)}
+            allowedRoles={
+              needsInitialAdmin
+                ? [ROLES.ADMIN]
+                : [ROLES.CANDIDATE, ROLES.RECRUITER]
+            }
+          />
+        ) : null}
 
         <InputField
           label="Full Name"
@@ -101,7 +139,12 @@ const Register = () => {
           </span>
         </label>
 
-        <Button type="submit" size="lg" className="w-full" disabled={loading}>
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={loading || setupLoading || Boolean(setupError)}
+        >
           {loading ? "Creating account..." : "Create Account"}
           {!loading && <FiArrowRight />}
         </Button>

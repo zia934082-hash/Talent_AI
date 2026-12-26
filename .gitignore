@@ -23,3 +23,5 @@ Thumbs.db
 uploads/*
 !uploads/.gitkeep
 '@ | Set-Content .gitignore
+
+server/data/mongodb/

@@ -1,4 +1,5 @@
-import { NavLink } from "react-router-dom";
+import { useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiHome,
@@ -13,14 +14,18 @@ import {
   FiServer,
   FiChevronLeft,
   FiChevronRight,
+  FiChevronDown,
   FiLogOut,
+  FiUser,
+  FiBell,
+  FiLock,
+  FiGlobe,
 } from "react-icons/fi";
 import { useSidebar } from "../../context/SidebarContext";
 import { useAuth } from "../../context/AuthContext";
 import { ROLE_MENUS } from "../../utils/roleConfig";
 import Logo from "../common/Logo";
 
-// ⭐ Icon map — resolve icon string names to actual components
 const ICON_MAP = {
   FiHome,
   FiBriefcase,
@@ -34,11 +39,22 @@ const ICON_MAP = {
   FiServer,
 };
 
+const SETTINGS_SUBMENU = [
+  { name: "Profile", path: "/settings/profile", icon: FiUser },
+  { name: "Notifications", path: "/settings/notifications", icon: FiBell },
+  { name: "Security", path: "/settings/security", icon: FiLock },
+  { name: "Preferences", path: "/settings/preferences", icon: FiGlobe },
+];
+
 const Sidebar = () => {
   const { isCollapsed, toggleSidebar } = useSidebar();
   const { user, logout } = useAuth();
+  const location = useLocation();
 
-  // ⭐ Get menu for the logged-in role
+  const [settingsOpen, setSettingsOpen] = useState(
+    location.pathname.startsWith("/settings")
+  );
+
   const menuItems = ROLE_MENUS[user?.role] || [];
 
   return (
@@ -48,7 +64,6 @@ const Sidebar = () => {
                   dark:bg-dark-900 dark:border-dark-700
                   ${isCollapsed ? "w-20" : "w-64"}`}
     >
-      {/* ═══════════════ TOP: Logo + Collapse ═══════════════ */}
       <div className="p-5 flex items-center justify-between border-b border-slate-100 dark:border-dark-700">
         <AnimatePresence mode="wait">
           {!isCollapsed ? (
@@ -109,10 +124,92 @@ const Sidebar = () => {
         </AnimatePresence>
       </div>
 
-      {/* ═══════════════ NAVIGATION (role-specific) ═══════════════ */}
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         {menuItems.map((item) => {
           const Icon = ICON_MAP[item.icon] || FiHome;
+          const isSettings = item.path === "/settings";
+
+          if (isSettings) {
+            return (
+              <div
+                key={item.path}
+                onMouseEnter={() => setSettingsOpen(true)}
+                onMouseLeave={() => setSettingsOpen(false)}
+              >
+                <button
+                  className={`sidebar-link group relative w-full ${
+                    isCollapsed ? "justify-center px-3" : ""
+                  } ${
+                    location.pathname.startsWith("/settings")
+                      ? "sidebar-link-active"
+                      : ""
+                  }`}
+                >
+                  <Icon className="text-xl flex-shrink-0" />
+                  {!isCollapsed && (
+                    <>
+                      <span className="text-sm truncate flex-1 text-left">
+                        {item.name}
+                      </span>
+                      <motion.span
+                        animate={{ rotate: settingsOpen ? 180 : 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="flex-shrink-0"
+                      >
+                        <FiChevronDown className="text-sm" />
+                      </motion.span>
+                    </>
+                  )}
+
+                  {isCollapsed && (
+                    <span
+                      className="absolute left-full ml-3 px-3 py-1.5 bg-slate-800 dark:bg-dark-700 
+                                 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 
+                                 pointer-events-none whitespace-nowrap transition-opacity 
+                                 duration-200 z-50 shadow-lg"
+                    >
+                      {item.name}
+                    </span>
+                  )}
+                </button>
+
+                <AnimatePresence>
+                  {settingsOpen && !isCollapsed && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden ml-4 mt-1 space-y-1 border-l-2 border-slate-200 dark:border-dark-700 pl-2"
+                    >
+                      {SETTINGS_SUBMENU.map((sub) => {
+                        const SubIcon = sub.icon;
+                        return (
+                          <NavLink
+                            key={sub.path}
+                            to={sub.path}
+                            className={({ isActive }) =>
+                              `flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium
+                               transition-colors
+                               ${
+                                 isActive
+                                   ? "bg-primary-50 dark:bg-primary-500/10 text-primary-600 dark:text-primary-400"
+                                   : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-dark-800 hover:text-primary-600 dark:hover:text-primary-400"
+                               }`
+                            }
+                          >
+                            <SubIcon className="text-sm" />
+                            {sub.name}
+                          </NavLink>
+                        );
+                      })}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          }
+
           return (
             <NavLink
               key={item.path}
@@ -142,7 +239,6 @@ const Sidebar = () => {
         })}
       </nav>
 
-      {/* ═══════════════ FOOTER: Logout ═══════════════ */}
       <div className="p-3 border-t border-slate-100 dark:border-dark-700">
         <motion.button
           onClick={logout}

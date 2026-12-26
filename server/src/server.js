@@ -1,26 +1,13 @@
+import app from "./app.js";
+import { connectDB } from "./config/db.js";
+import { env } from "./config/env.js";
 
-import express from "express";
-import cors from "cors";
-import dotenv from "dotenv";
-
-dotenv.config();
-
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-
-app.get("/", (req, res) => {
-  res.status(200).json({
-    success: true,
-    project: "Talent_AI",
-    message: "Talent_AI API is running successfully!",
-    version: "1.0.0",
+const start = async () => {
+  await connectDB();
+  app.listen(env.PORT, () => {
+    console.log(`Server running on port ${env.PORT}`);
+    console.log(`Client: ${env.CLIENT_URL}`);
   });
-});
+};
 
-const PORT = process.env.PORT || 5000;
-
-app.listen(PORT, () => {
-  console.log(`Talent_AI API running at http://localhost:${PORT}`);
-});
+start();

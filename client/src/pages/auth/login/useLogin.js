@@ -23,23 +23,6 @@ const useLogin = () => {
     setServerError("");
   };
 
-  const fillDemo = (role) => {
-    const map = {
-      [ROLES.CANDIDATE]: {
-        email: "candidate@talentai.com",
-        password: "123456",
-      },
-      [ROLES.RECRUITER]: {
-        email: "recruiter@talentai.com",
-        password: "123456",
-      },
-      [ROLES.ADMIN]: { email: "admin@talentai.com", password: "123456" },
-    };
-    setForm({ ...map[role], role });
-    setErrors({});
-    setServerError("");
-  };
-
   const validate = () => {
     const newErrors = {
       email: validateEmail(form.email),
@@ -55,14 +38,15 @@ const useLogin = () => {
     if (!validate()) return;
 
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 600));
-    const result = login(form);
-    setLoading(false);
-
-    if (result.success) {
-      navigate(ROLE_META[result.user.role].redirectTo);
-    } else {
-      setServerError(result.message);
+    try {
+      const result = await login(form);
+      if (result.success) {
+        navigate(ROLE_META[result.user.role].redirectTo);
+      } else {
+        setServerError(result.message);
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -72,7 +56,6 @@ const useLogin = () => {
     serverError,
     loading,
     updateField,
-    fillDemo,
     submit,
   };
 };

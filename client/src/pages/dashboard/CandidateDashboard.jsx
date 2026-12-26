@@ -1,107 +1,212 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { FiBriefcase, FiMapPin, FiClock, FiArrowRight } from "react-icons/fi";
+import {
+  FiBriefcase,
+  FiTarget,
+  FiSend,
+  FiMapPin,
+  FiClock,
+} from "react-icons/fi";
 import WelcomeBanner from "../../components/dashboard/WelcomeBanner";
 import StatCard from "../../components/dashboard/StatCard";
+import LineChart from "../../components/dashboard/LineChart";
 import Badge from "../../components/common/Badge";
-import {
-  CANDIDATE_STATS,
-  RECOMMENDED_JOBS,
-  RECENT_APPLICATIONS,
-} from "../../data/dashboardData";
+import { useAuth } from "../../context/AuthContext";
+import { apiRequest } from "../../utils/api";
+import { rankJobsForCandidate } from "../../utils/matchingAlgorithm";
 
 const statusColor = {
   Interview: "success",
   "Under Review": "warning",
   Rejected: "danger",
+  Hired: "success",
 };
 
-const CandidateDashboard = () => (
-  <div className="space-y-6">
-    <WelcomeBanner subtitle="Here are the latest AI-matched jobs picked for you." />
+const lastSixMonths = (records) => {
+  const now = new Date();
+  const points = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - 5 + index, 1);
+    return { label: date.toLocaleString("en", { month: "short" }), year: date.getFullYear(), month: date.getMonth(), value: 0 };
+  });
+  records.forEach((record) => {
+    const date = new Date(record.createdAt);
+    const point = points.find((item) => item.year === date.getFullYear() && item.month === date.getMonth());
+    if (point) point.value += 1;
+  });
+  return points.map(({ label, value }) => ({ label, value }));
+};
 
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-      {CANDIDATE_STATS.map((stat, i) => (
-        <StatCard key={stat.title} {...stat} delay={i * 0.1} />
-      ))}
-    </div>
+const CandidateDashboard = () => {
+  const { user } = useAuth();
+  const [jobs, setJobs] = useState([]);
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-    <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-      <div className="xl:col-span-2 glass-card p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-lg font-bold text-slate-800">🎯 AI-Recommended Jobs</h2>
-            <p className="text-sm text-slate-500">Matched to your skills & preferences</p>
+  useEffect(() => {
+    let active = true;
+    Promise.all([apiRequest("/api/jobs"), apiRequest("/api/applications/my")])
+      .then(([{ jobs: jobRecords }, { applications: applicationRecords }]) => {
+        if (!active) return;
+        setJobs(jobRecords);
+        setApplications(applicationRecords);
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const refreshApplications = () =>
+      apiRequest("/api/applications/my")
+        .then(({ applications: results }) => {
+          if (active) {
+            setApplications(results);
+            setError("");
+          }
+        })
+        .catch((requestError) => {
+          if (active) setError(requestError.message);
+        });
+    const intervalId = window.setInterval(refreshApplications, 30000);
+    window.addEventListener("focus", refreshApplications);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshApplications);
+    };
+  }, []);
+
+  const recommendations = useMemo(
+    () => rankJobsForCandidate(jobs, user || {}).slice(0, 3),
+    [jobs, user]
+  );
+  const activeApplications = applications.filter(
+    (application) => !["Hired", "Rejected"].includes(application.status)
+  ).length;
+  const averageMatch = recommendations.length
+    ? Math.round(
+        recommendations.reduce((sum, item) => sum + item.match.total, 0) /
+          recommendations.length
+      )
+    : 0;
+  const profileFields = [
+    user?.name,
+    user?.title,
+    user?.location,
+    user?.skills?.length,
+    user?.education,
+    user?.experience,
+    user?.bio,
+  ];
+  const profileStrength = Math.round(
+    (profileFields.filter(Boolean).length / profileFields.length) * 100
+  );
+  const stats = [
+    { title: "Available Jobs", value: jobs.length.toLocaleString(), change: 0, icon: FiBriefcase, color: "primary" },
+    { title: "Active Applications", value: activeApplications.toLocaleString(), change: 0, icon: FiSend, color: "emerald" },
+    { title: "Avg Match Score", value: `${averageMatch}%`, change: 0, icon: FiTarget, color: "purple" },
+    { title: "Profile Strength", value: `${profileStrength}%`, change: 0, icon: FiClock, color: "amber" },
+  ];
+  const recentApplications = applications.slice(0, 3);
+
+  return (
+    <div className="space-y-6">
+      <WelcomeBanner subtitle="Your jobs and application activity, loaded from your account." />
+      {error && <div className="glass-card p-4 text-sm text-red-600">{error}</div>}
+      {loading && <div className="text-sm text-slate-500">Loading your records...</div>}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+        {stats.map((stat, index) => (
+          <StatCard key={stat.title} {...stat} delay={index * 0.1} />
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="xl:col-span-2 glass-card p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">Recommended Jobs</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Ranked from your saved profile skills</p>
+            </div>
+            <Link to="/jobs" className="text-sm font-semibold text-primary-600">View All</Link>
           </div>
-          <button className="flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700 group">
-            View All
-            <FiArrowRight className="group-hover:translate-x-1 transition-transform" />
-          </button>
+          <div className="space-y-3">
+            {recommendations.map(({ job, match }, index) => (
+              <motion.div key={job._id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: index * 0.06 }}>
+                <Link to={`/jobs/${job._id}`} className="block p-4 rounded-xl bg-slate-50 dark:bg-dark-800 hover:bg-primary-50 dark:hover:bg-primary-500/10">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-semibold text-slate-800 dark:text-slate-100">{job.title}</h3>
+                      <p className="text-sm text-slate-500">{job.company}</p>
+                      <div className="flex gap-3 mt-2 text-xs text-slate-400">
+                        <span className="flex items-center gap-1"><FiMapPin />{job.location}</span>
+                        <span>{job.salary || "Negotiable"}</span>
+                      </div>
+                    </div>
+                    <Badge color="primary">{match.total}% Match</Badge>
+                  </div>
+                </Link>
+              </motion.div>
+            ))}
+            {!loading && recommendations.length === 0 && (
+              <p className="text-sm text-slate-500">No active jobs are available yet.</p>
+            )}
+          </div>
         </div>
-        <div className="space-y-3">
-          {RECOMMENDED_JOBS.map((job, i) => (
-            <motion.div
-              key={job.id}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.1 }}
-              className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 hover:bg-primary-50/50 border border-transparent hover:border-primary-200 transition-all duration-300 cursor-pointer group"
-            >
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center flex-shrink-0">
-                <FiBriefcase className="text-white text-lg" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-slate-800 group-hover:text-primary-600 transition-colors truncate">
-                  {job.title}
-                </h3>
-                <p className="text-sm text-slate-500 truncate">
-                  {job.company} · {job.salary}
-                </p>
-                <div className="flex items-center gap-3 mt-1 text-xs text-slate-400">
-                  <span className="flex items-center gap-1">
-                    <FiMapPin /> {job.location}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <FiClock /> {job.posted}
-                  </span>
+
+        <div className="glass-card p-6">
+          <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-4">Recent Applications</h2>
+          <div className="space-y-3">
+            {recentApplications.map((application) => (
+              <div key={application._id} className="p-3 rounded-xl bg-slate-50 dark:bg-dark-800">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-semibold text-sm text-slate-800 dark:text-slate-100">{application.job?.title || "Job removed"}</p>
+                  <Badge color={statusColor[application.status] || "primary"}>{application.status}</Badge>
                 </div>
+                <p className="text-xs text-slate-500 mt-1">{application.job?.company}</p>
+                <p className="text-xs text-slate-400 mt-1">{new Date(application.createdAt).toLocaleDateString()}</p>
+                {application.status === "Interview" && application.interviewAt && (
+                  <div className="mt-2 rounded-lg bg-primary-50 dark:bg-primary-500/10 p-2">
+                    <p className="text-xs font-semibold text-primary-700 dark:text-primary-300">
+                      Interview: {new Date(application.interviewAt).toLocaleString()}
+                    </p>
+                    {application.interviewDetails && (
+                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 break-words">
+                        {application.interviewDetails}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
-              <div className="text-right flex-shrink-0">
-                <div className="text-xl font-bold text-primary-600">{job.match}%</div>
-                <p className="text-[10px] text-slate-400">Match</p>
-              </div>
-            </motion.div>
-          ))}
+            ))}
+            {!loading && recentApplications.length === 0 && (
+              <p className="text-sm text-slate-500">You have not applied to any jobs.</p>
+            )}
+          </div>
         </div>
       </div>
 
       <div className="glass-card p-6">
-        <div className="mb-6">
-          <h2 className="text-lg font-bold text-slate-800">📋 My Applications</h2>
-          <p className="text-sm text-slate-500">Recent activity</p>
+        <div className="flex items-center justify-between mb-5">
+          <div>
+            <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">Application Activity</h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Applications created over the last six months</p>
+          </div>
+          <span className="flex items-center gap-1 text-primary-600"><FiClock />{applications.length} total</span>
         </div>
-        <div className="space-y-3">
-          {RECENT_APPLICATIONS.map((app, i) => (
-            <motion.div
-              key={app.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
-              className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              <div className="flex items-start justify-between mb-1.5">
-                <h3 className="font-semibold text-slate-800 text-sm truncate flex-1">
-                  {app.job}
-                </h3>
-                <Badge color={statusColor[app.status]}>{app.status}</Badge>
-              </div>
-              <p className="text-xs text-slate-500">{app.company}</p>
-              <p className="text-xs text-slate-400 mt-1">{app.stage}</p>
-            </motion.div>
-          ))}
-        </div>
+        <LineChart data={lastSixMonths(applications)} height={180} />
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 export default CandidateDashboard;

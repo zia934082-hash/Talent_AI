@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
 import { ROLES, ROLE_META } from "../../../utils/roleConfig";
+import { apiRequest } from "../../../utils/api";
 import {
   validateName,
   validateEmail,
@@ -22,12 +24,30 @@ const useRegister = () => {
   });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
+  const [setupError, setSetupError] = useState("");
+  const [registrationMessage, setRegistrationMessage] = useState("");
+  const [needsInitialAdmin, setNeedsInitialAdmin] = useState(false);
+  const [setupLoading, setSetupLoading] = useState(true);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    apiRequest("/api/auth/setup-status")
+      .then(({ needsInitialAdmin: initialAdminRequired }) => {
+        setNeedsInitialAdmin(initialAdminRequired);
+        setForm((prev) => ({
+          ...prev,
+          role: initialAdminRequired ? ROLES.ADMIN : ROLES.CANDIDATE,
+        }));
+      })
+      .catch((error) => setSetupError(error.message))
+      .finally(() => setSetupLoading(false));
+  }, []);
 
   const updateField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: "" }));
     setServerError("");
+    setRegistrationMessage("");
   };
 
   const validate = () => {
@@ -47,22 +67,29 @@ const useRegister = () => {
   const submit = async (e) => {
     e.preventDefault();
     setServerError("");
+    setRegistrationMessage("");
+    if (setupLoading || setupError) return;
     if (!validate()) return;
 
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 600));
-    const result = register({
-      name: form.name,
-      email: form.email,
-      password: form.password,
-      role: form.role,
-    });
-    setLoading(false);
-
-    if (result.success) {
-      navigate(ROLE_META[result.user.role].redirectTo);
-    } else {
-      setServerError(result.message);
+    try {
+      const result = await register({
+        name: form.name,
+        email: form.email,
+        password: form.password,
+        role: form.role,
+      });
+      if (result.success && result.requiresApproval) {
+        setRegistrationMessage(
+          "Your account was submitted. You can sign in after an admin approves it."
+        );
+      } else if (result.success) {
+        navigate(ROLE_META[result.user.role].redirectTo);
+      } else {
+        setServerError(result.message);
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -70,6 +97,10 @@ const useRegister = () => {
     form,
     errors,
     serverError,
+    setupError,
+    registrationMessage,
+    needsInitialAdmin,
+    setupLoading,
     loading,
     updateField,
     submit,

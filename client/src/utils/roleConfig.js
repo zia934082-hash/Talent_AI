@@ -1,8 +1,3 @@
-// ═══════════════════════════════════════════════════════════════
-// Central configuration for roles, permissions, and menu items
-// Each role has its own sidebar menu → different UX per user type
-// ═══════════════════════════════════════════════════════════════
-
 export const ROLES = {
   CANDIDATE: "candidate",
   RECRUITER: "recruiter",
@@ -39,13 +34,7 @@ export const ROLE_META = {
   },
 };
 
-// ─────────────────────────────────────────────────────────────
-// ⭐ ROLE-BASED MENU ITEMS
-// Each role has different menu names + paths + icons
-// `icon` is the string name — resolved in Sidebar.jsx
-// ─────────────────────────────────────────────────────────────
 export const ROLE_MENUS = {
-  // ─── CANDIDATE ───
   [ROLES.CANDIDATE]: [
     { name: "Dashboard", path: "/dashboard", icon: "FiHome" },
     { name: "Browse Jobs", path: "/jobs", icon: "FiBriefcase" },
@@ -55,7 +44,6 @@ export const ROLE_MENUS = {
     { name: "Settings", path: "/settings", icon: "FiSettings" },
   ],
 
-  // ─── RECRUITER ───
   [ROLES.RECRUITER]: [
     { name: "Dashboard", path: "/dashboard", icon: "FiHome" },
     { name: "My Jobs", path: "/jobs", icon: "FiBriefcase" },
@@ -66,21 +54,19 @@ export const ROLE_MENUS = {
     { name: "Settings", path: "/settings", icon: "FiSettings" },
   ],
 
-  // ─── ADMIN ───
   [ROLES.ADMIN]: [
     { name: "Dashboard", path: "/dashboard", icon: "FiHome" },
     { name: "Users", path: "/users", icon: "FiUsers" },
+    { name: "Recruiters", path: "/recruiters", icon: "FiUserCheck" },
     { name: "All Jobs", path: "/jobs", icon: "FiBriefcase" },
     { name: "Candidates", path: "/candidates", icon: "FiUserCheck" },
+    { name: "AI Matching", path: "/matching", icon: "FiTarget" }, 
     { name: "Analytics", path: "/analytics", icon: "FiBarChart2" },
     { name: "System Health", path: "/system", icon: "FiServer" },
     { name: "Settings", path: "/settings", icon: "FiSettings" },
   ],
 };
 
-// ─────────────────────────────────────────────────────────────
-// ROLE_PERMISSIONS — which routes each role can access
-// ─────────────────────────────────────────────────────────────
 export const ROLE_PERMISSIONS = {
   [ROLES.CANDIDATE]: [
     "/dashboard",
@@ -94,6 +80,8 @@ export const ROLE_PERMISSIONS = {
   [ROLES.RECRUITER]: [
     "/dashboard",
     "/jobs",
+    "/jobs/add",
+    "/jobs/:id/edit",
     "/candidates",
     "/matching",
     "/analytics",
@@ -104,8 +92,19 @@ export const ROLE_PERMISSIONS = {
   [ROLES.ADMIN]: [
     "/dashboard",
     "/users",
+    "/users/choose-type",
+    "/users/add",
+    "/users/:id",
+    "/users/:id/edit",
+    "/recruiters",
+    "/recruiters/add",
+    "/recruiters/:id",
+    "/recruiters/:id/edit",
     "/jobs",
+    "/jobs/add",
+    "/jobs/:id/edit",
     "/candidates",
+    "/matching", 
     "/analytics",
     "/system",
     "/settings",

@@ -8,14 +8,17 @@ const icons = {
   [ROLES.ADMIN]: FiShield,
 };
 
-const RoleSelector = ({ value, onChange }) => {
+const RoleSelector = ({ value, onChange, allowedRoles = Object.keys(ROLE_META) }) => {
+  const roles = Object.entries(ROLE_META).filter(([role]) =>
+    allowedRoles.includes(role)
+  );
   return (
     <div>
       <label className="block text-sm font-semibold text-slate-700 mb-3">
         I am a...
       </label>
-      <div className="grid grid-cols-3 gap-3">
-        {Object.entries(ROLE_META).map(([roleKey, meta]) => {
+      <div className={`grid ${roles.length === 2 ? "grid-cols-2" : "grid-cols-3"} gap-3`}>
+        {roles.map(([roleKey, meta]) => {
           const Icon = icons[roleKey];
           const isActive = value === roleKey;
 
